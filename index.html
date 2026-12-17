@@ -2158,7 +2158,15 @@ function mailOut(){var body=compose();
  var sub='Activate Onboarding Readiness - input from '+(st.name||'a colleague');
  try{location.href='mailto:'+MAILTO+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body)}catch(e){}
  msg('mailed','ok')}
-function save(s,cb){if(!ref){keep();if(s==='sent'){mailOut();if(cb)cb(true);return}if(cb)cb(false);else msg('offline');return}
+var HOOK='https://spotleraiteam.app.n8n.cloud/webhook/tp-feedback',postT=null;
+var CID=(function(){try{var k=localStorage.getItem('aor-cid');if(!k){k='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem('aor-cid',k)}return k}catch(e){return 'c'+Date.now()}})();
+function postRow(s,cb){clearTimeout(postT);postT=setTimeout(function(){
+ var doc={name:String(st.name||'').slice(0,120),role:(st.roles||[]).join(','),a:st.a,status:s,lang:L(),cid:CID};
+ fetch(HOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(doc)})
+  .then(function(r){if(!r.ok)throw 0;document.dispatchEvent(new CustomEvent('aorfb',{detail:'saved'}))})
+  .catch(function(){mailOut()});
+},1200);if(cb)cb(true);else msg('saved')}
+function save(s,cb){if(!ref){keep();if(s==='sent'){postRow(s,cb);return}if(cb)cb(false);else msg('offline');return}
  if(saving){pend=true;return}saving=true;var doc={name:String(st.name||'').slice(0,120),role:st.roles.join(','),a:st.a,status:s,updatedAt:new Date().toISOString(),lang:L()};if(s==='sent')doc.sentAt=st.sentAt||new Date().toISOString();
  ref.set(doc).then(function(){saving=false;document.dispatchEvent(new CustomEvent('aorfb',{detail:'saved'}));if(cb)cb(true);else msg('saved');if(pend){pend=false;save(st.status==='sent'?'sent':'draft')}}).catch(function(){saving=false;keep();if(cb)cb(false);else msg('offline')})}
 d.addEventListener('click',function(e){var b=e.target.closest('.fseg button');if(!b)return;var g=b.parentNode,k=g.dataset.k;
