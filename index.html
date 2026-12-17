@@ -2115,7 +2115,7 @@ var ROLES={lead:'Leadership',sales:'Sales',onb:'Onboarding & PS',cs:'CS & AM'};
 var d=document.getElementById('fbx'),btn=document.getElementById('fbb'),root=document.documentElement;
 var L=function(){return root.dataset.lang==='nl'?'nl':'en'};
 var T={none:['Not started','Nog niet gestart'],draft:['In progress','Bezig'],sent:['Sent','Verstuurd'],
- saved:['Saved as draft','Opgeslagen als concept'],offline:['Not saved online: this browser keeps your draft','Niet online opgeslagen: deze browser bewaart je concept'],
+ saved:['Saved as draft','Opgeslagen als concept'],offline:['Draft kept in this browser only. Press Send to mail it to Erik.','Concept staat alleen in deze browser. Druk op Versturen om het naar Erik te mailen.'],mailed:['Your mail app is open. Press send there to deliver it. Your answers are also on your clipboard.','Je mailprogramma is geopend. Druk daar op verzenden. Je antwoorden staan ook op je klembord.'],
  req:['Please fill in your name and role, question 1 and all six points','Vul je naam en rol in, vraag 1 en alle zes punten'],
  thanks:['Thank you. Your input is sent; you can still change and resend it','Dank je. Je input is verstuurd; je kunt hem nog aanpassen en opnieuw versturen'],
  fail:['Sending failed. Try again, or send it to erik.dekock@spotler.com','Versturen lukte niet. Probeer het opnieuw, of stuur het naar erik.dekock@spotler.com'],
@@ -2145,7 +2145,20 @@ function fill(){ph();var fc=d.querySelector('.fcount');if(fc)fc.textContent=cnt(
  ['diag_c','asks_c','need','other'].forEach(function(k){document.getElementById('fb_'+k).value=st.a[k]||''});
  d.querySelectorAll('.fneed').forEach(function(x){x.hidden=st.roles.length?st.roles.indexOf(x.dataset.k)<0:x.dataset.k!==''});status(st.status||'none')}
 function changed(){if(st.status==='none')status('draft');keep();document.dispatchEvent(new CustomEvent('aorfb'));clearTimeout(timer);timer=setTimeout(function(){save(st.status==='sent'?'sent':'draft')},900)}
-function save(s,cb){if(!ref){keep();if(cb)cb(false);else msg('offline');return}
+var MAILTO='Erik.dekock'+'@'+'spotler.com';
+function compose(){var a=st.a||{},M=[];
+ M.push('Name: '+(st.name||'-'));
+ M.push('Role: '+(st.roles||[]).map(function(k){return ROLES[k]||k}).join(' + '));
+ M.push('');
+ [['Diagnosis',a.diag],['Where it differs',a.diag_c],['1 definition',a.d1],['2 90 days',a.d2],['3 start Feb/Mar',a.d3],['4 billed PS check',a.d4],['5 pilot region',a.d5],['6 one offer owner',a.d6],['Conditions',a.asks_c],['Changes',(a.lev||[]).join(', ')],['What I need',a.need],['Missed or wrong',a.other]].forEach(function(p){if(p[1])M.push(p[0]+': '+p[1])});
+ M.push('');M.push('Sent '+new Date().toLocaleString());
+ return M.join('\n')}
+function mailOut(){var body=compose();
+ try{if(navigator.clipboard)navigator.clipboard.writeText(body)}catch(e){}
+ var sub='Activate Onboarding Readiness - input from '+(st.name||'a colleague');
+ try{location.href='mailto:'+MAILTO+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body)}catch(e){}
+ msg('mailed','ok')}
+function save(s,cb){if(!ref){keep();if(s==='sent'){mailOut();if(cb)cb(true);return}if(cb)cb(false);else msg('offline');return}
  if(saving){pend=true;return}saving=true;var doc={name:String(st.name||'').slice(0,120),role:st.roles.join(','),a:st.a,status:s,updatedAt:new Date().toISOString(),lang:L()};if(s==='sent')doc.sentAt=st.sentAt||new Date().toISOString();
  ref.set(doc).then(function(){saving=false;document.dispatchEvent(new CustomEvent('aorfb',{detail:'saved'}));if(cb)cb(true);else msg('saved');if(pend){pend=false;save(st.status==='sent'?'sent':'draft')}}).catch(function(){saving=false;keep();if(cb)cb(false);else msg('offline')})}
 d.addEventListener('click',function(e){var b=e.target.closest('.fseg button');if(!b)return;var g=b.parentNode,k=g.dataset.k;
