@@ -2165,7 +2165,7 @@ function postRow(s,cb){clearTimeout(postT);postT=setTimeout(function(){
  fetch(HOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(doc)})
   .then(function(r){if(!r.ok)throw 0;document.dispatchEvent(new CustomEvent('aorfb',{detail:'saved'}))})
   .catch(function(){mailOut()});
-},1200);if(cb)cb(true);else msg('saved')}
+},1200);if(cb)cb(true);else msg(s==='sent'?'thanks':'saved')}
 function save(s,cb){if(!ref){keep();if(s==='sent'){postRow(s,cb);return}if(cb)cb(false);else msg('offline');return}
  if(saving){pend=true;return}saving=true;var doc={name:String(st.name||'').slice(0,120),role:st.roles.join(','),a:st.a,status:s,updatedAt:new Date().toISOString(),lang:L()};if(s==='sent')doc.sentAt=st.sentAt||new Date().toISOString();
  ref.set(doc).then(function(){saving=false;document.dispatchEvent(new CustomEvent('aorfb',{detail:'saved'}));if(cb)cb(true);else msg('saved');if(pend){pend=false;save(st.status==='sent'?'sent':'draft')}}).catch(function(){saving=false;keep();if(cb)cb(false);else msg('offline')})}
